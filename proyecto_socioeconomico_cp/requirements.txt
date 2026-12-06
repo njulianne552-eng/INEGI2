@@ -1,7 +1,5 @@
-streamlit
+flask
 pandas
 numpy
 openpyxl
-scikit-learn
-joblib
-sqlalchemy
+xlrd
