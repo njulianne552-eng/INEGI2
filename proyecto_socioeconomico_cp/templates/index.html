@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analisis Socioeconomico Mundial (2020–2025)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #1e3a5f;
+      --accent: #2b7a78;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+    }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 1.5rem 2rem;
+    }
+    header h1 { margin: 0 0 0.3rem 0; font-size: 1.5rem; }
+    header p { margin: 0; color: #cbd5e1; font-size: 0.95rem; }
+    .container { max-width: 1200px; margin: 1.5rem auto; padding: 0 1rem; }
+    .filters {
+      background: var(--card);
+      padding: 1rem 1.25rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: end;
+      margin-bottom: 1.5rem;
+    }
+    .filter-group { display: flex; flex-direction: column; gap: 0.3rem; }
+    .filter-group label { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+    select, button {
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      font-size: 0.9rem;
+    }
+    button {
+      background: var(--accent);
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button:hover { opacity: 0.92; }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .kpi-card {
+      background: var(--card);
+      padding: 1.1rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .kpi-title { font-size: 0.82rem; color: var(--muted); text-transform: uppercase; }
+    .kpi-value { font-size: 1.65rem; font-weight: 700; color: var(--primary); margin-top: 0.3rem; }
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    .card {
+      background: var(--card);
+      padding: 1.25rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .card h2 { margin-top: 0; font-size: 1.1rem; color: var(--primary); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 0.65rem 0.75rem; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f8fafc; color: var(--primary); font-weight: 600; }
+    .badge {
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Sistema de Analisis Socioeconomico Mundial (2020–2025)</h1>
+    <p>Indicador: Gasto del gobierno central (% del PIB) — Fuente: Banco Mundial / Base SQLite Limpia</p>
+  </header>
+
+  <div class="container">
+    <form class="filters" method="get" action="/">
+      <div class="filter-group">
+        <label for="start">Ano inicial</label>
+        <select name="start" id="start">
+          {% for y in range(2020, 2026) %}
+          <option value="{{ y }}" {% if y == start_year %}selected{% endif %}>{{ y }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="end">Ano final</label>
+        <select name="end" id="end">
+          {% for y in range(2020, 2026) %}
+          <option value="{{ y }}" {% if y == end_year %}selected{% endif %}>{{ y }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="region">Region</label>
+        <select name="region" id="region">
+          <option value="TODAS" {% if selected_region == 'TODAS' %}selected{% endif %}>Todas las regiones</option>
+          {% for r in regiones %}
+          <option value="{{ r }}" {% if r == selected_region %}selected{% endif %}>{{ r }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="view">Tipo de grafica</label>
+        <select name="view" id="view">
+          <option value="bar" {% if view_mode == 'bar' %}selected{% endif %}>Barras</option>
+          <option value="line" {% if view_mode == 'line' %}selected{% endif %}>Lineas</option>
+        </select>
+      </div>
+      <button type="submit">Aplicar filtros</button>
+    </form>
+
+    <div class="kpis">
+      <div class="kpi-card">
+        <div class="kpi-title">Economias analizadas</div>
+        <div class="kpi-value">{{ kpis.total_economias }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">Registros en SQLite</div>
+        <div class="kpi-value">{{ kpis.total_registros }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">Promedio Gasto / PIB</div>
+        <div class="kpi-value">{{ kpis.promedio_global }}%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">Alertas expansion (&ge;3 pp)</div>
+        <div class="kpi-value">{{ kpis.total_alertas }}</div>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="card">
+        <h2>Promedio de Gasto Publico (% del PIB) por Region</h2>
+        <canvas id="regionChart"></canvas>
+      </div>
+      <div class="card">
+        <h2>Evolucion Anual Promedio ({{ start_year }}–{{ end_year }})</h2>
+        <canvas id="anualChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Top 15 Economias con Mayor Gasto Publico (% del PIB)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Codigo</th>
+            <th>Economia</th>
+            <th>Region</th>
+            <th>Grupo de Ingreso</th>
+            <th>Promedio Gasto/PIB</th>
+            <th>Var. Interanual (pp)</th>
+            <th>Nivel</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in top_rows %}
+          <tr>
+            <td><strong>{{ row.country_code }}</strong></td>
+            <td>{{ row.country_name }}</td>
+            <td>{{ row.region }}</td>
+            <td>{{ row.income_group }}</td>
+            <td>{{ row.promedio_gasto_pib }}%</td>
+            <td>{{ row.variacion_promedio_pp }}</td>
+            <td><span class="badge">{{ row.nivel_gasto_publico }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const viewType = "{{ view_mode }}" === "line" ? "line" : "bar";
+    new Chart(document.getElementById("regionChart"), {
+      type: viewType,
+      data: {
+        labels: {{ region_labels | tojson }},
+        datasets: [{
+          label: "Promedio Gasto (% PIB)",
+          data: {{ region_values | tojson }},
+          backgroundColor: "rgba(43, 122, 120, 0.75)",
+          borderColor: "rgba(30, 58, 95, 1)",
+          borderWidth: 1.5
+        }]
+      },
+      options: { responsive: true, plugins: { legend: { display: false } } }
+    });
+
+    new Chart(document.getElementById("anualChart"), {
+      type: "line",
+      data: {
+        labels: {{ anual_labels | tojson }},
+        datasets: [{
+          label: "Promedio Anual (% PIB)",
+          data: {{ anual_values | tojson }},
+          borderColor: "#1e3a5f",
+          backgroundColor: "rgba(30, 58, 95, 0.15)",
+          fill: true,
+          tension: 0.25
+        }]
+      },
+      options: { responsive: true }
+    });
+  </script>
+</body>
+</html>
